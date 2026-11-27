@@ -31,7 +31,7 @@ export class CallbackProgress extends Progress {
 				if (!this.aborted) this.setComplete();
 			})
 			.catch((err) => {
-				if (!this.aborted) this.setMessage(String(err), true);
+				if (!this.aborted) this.fail(err);
 			});
 	}
 

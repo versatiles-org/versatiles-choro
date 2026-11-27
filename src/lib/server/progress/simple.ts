@@ -38,7 +38,13 @@ export class SimpleProgress extends Progress {
 			this.setProgress((100 * this.position) / this.total);
 			this.position++;
 
-			await entry.callback();
+			try {
+				await entry.callback();
+			} catch (error) {
+				// Report the failure and skip the remaining entries
+				this.entries = [];
+				return this.fail(error);
+			}
 
 			this.runNext();
 		}, 1);

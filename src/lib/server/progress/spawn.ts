@@ -37,8 +37,7 @@ export class SpawnProgress extends Progress {
 				// Also log to stderr for CI visibility
 				console.error(`[SpawnProgress] ${this.name} failed:`, error.message);
 				if (stderr) console.error(`[SpawnProgress] stderr:`, stderr);
-				this.setMessage(error.message, true);
-				this.setComplete(); // Must complete even on error to close stream
+				this.fail(error); // Must complete even on error to close stream
 			}
 		});
 
@@ -46,8 +45,7 @@ export class SpawnProgress extends Progress {
 			logError(err, `SpawnProgress:${this.name}`);
 			// Also log to stderr for CI visibility
 			console.error(`[SpawnProgress] ${this.name} process error:`, err.message);
-			this.setMessage(`${this.name} process error: ${err.message}`, true);
-			this.setComplete(); // Must complete on process error too
+			this.fail(`${this.name} process error: ${err.message}`); // Must complete on process error too
 		});
 
 		this.childProcess.stderr?.on('data', (data) => {

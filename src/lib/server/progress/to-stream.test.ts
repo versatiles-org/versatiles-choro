@@ -130,8 +130,7 @@ describe('progressToStream', () => {
 			}
 
 			triggerError() {
-				this.setMessage('Error occurred', true);
-				this.setComplete();
+				this.fail('Error occurred');
 			}
 		}
 
@@ -158,6 +157,18 @@ describe('progressToStream', () => {
 		// Should NOT have a 'done' event
 		const doneEvent = events.find((e) => e.event === 'done');
 		expect(doneEvent).toBeUndefined();
+	});
+
+	it('ends with done when there were error messages but no failure', async () => {
+		// tippecanoe reports ordinary progress on stderr, which marks its messages as errors
+		const progress = new SimpleProgress(async () => {
+			progress.setMessage('Building tiles', true);
+		});
+		const response = progressToStream(progress, new AbortController().signal);
+
+		const events = (await readStream(response)).map((line) => JSON.parse(line));
+
+		expect(events.at(-1)).toEqual({ event: 'done' });
 	});
 
 	it('closes stream after done event', async () => {

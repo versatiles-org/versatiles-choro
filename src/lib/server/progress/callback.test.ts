@@ -87,7 +87,9 @@ describe('CallbackProgress', () => {
 		await promise.catch(() => {});
 		await new Promise((resolve) => setTimeout(resolve, 10));
 
-		expect(messages).toContain('Error: Test error');
+		expect(messages).toContain('Test error');
+		expect(progress.hasFailed()).toBe(true);
+		expect(progress.getLastMessage()).toBe('Test error');
 	});
 
 	it('stops emitting updates after abort', async () => {

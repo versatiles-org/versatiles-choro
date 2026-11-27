@@ -24,8 +24,8 @@ export function progressToStream(progress: Progress, signal: AbortSignal): Respo
 			progress
 				.done()
 				.then(() => {
-					// Check if progress completed with an error
-					if (progress.hasError()) {
+					// Check if progress failed. Error messages alone do not count, since tools report ordinary progress on stderr
+					if (progress.hasFailed()) {
 						send({ event: 'error', error: progress.getLastMessage() });
 					} else {
 						send({ event: 'done' });

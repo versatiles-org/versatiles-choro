@@ -18,7 +18,19 @@
 	let percentage = $state(0);
 	let message = $state('');
 	let visible = $state(true);
+	let failed = $state(false);
 	let controller: AbortController;
+
+	// A failed run stays open, so its error can be read, until the user closes it
+	function showError(error: string) {
+		message = `Error: ${error}`;
+		failed = true;
+	}
+
+	function close() {
+		visible = false;
+		onComplete?.();
+	}
 
 	// Legitimate side effect: network request for progress streaming
 	$effect(() => {
@@ -67,8 +79,7 @@
 								onComplete?.();
 								break;
 							case 'error':
-								visible = false;
-								onComplete?.();
+								showError(evt.error);
 								break;
 						}
 					}
@@ -76,9 +87,7 @@
 			} catch (error) {
 				// Ignore AbortError - it's expected when component unmounts or user aborts
 				if (error instanceof Error && error.name !== 'AbortError') {
-					message = `Error: ${error.message}`;
-					visible = false;
-					onComplete?.();
+					showError(error.message);
 				}
 			}
 		}
@@ -92,17 +101,21 @@
 	});
 </script>
 
-<Dialog {title} bind:showModal={visible} width="400px">
+<Dialog {title} bind:showModal={visible} width="400px" onClose={() => failed && onComplete?.()}>
 	{#if message}
-		<div class="progress-message">{message}</div>
+		<div class="progress-message" class:failed role={failed ? 'alert' : undefined}>{message}</div>
 	{/if}
-	<div class="progress-container" class:invisible={!visible}>
-		<div class="progress-bar" style="width: {percentage}%;"></div>
-		<div class="progress-text">
-			<span class="progress-percentage">{percentage.toFixed(0)}%</span>
+	{#if failed}
+		<button class="button button-secondary" onclick={close}>Close</button>
+	{:else}
+		<div class="progress-container" class:invisible={!visible}>
+			<div class="progress-bar" style="width: {percentage}%;"></div>
+			<div class="progress-text">
+				<span class="progress-percentage">{percentage.toFixed(0)}%</span>
+			</div>
 		</div>
-	</div>
-	<button class="button button-secondary" onclick={() => controller.abort()}>Abort</button>
+		<button class="button button-secondary" onclick={() => controller.abort()}>Abort</button>
+	{/if}
 </Dialog>
 
 <style>
@@ -114,6 +127,11 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+
+	.progress-message.failed {
+		white-space: normal;
+		color: var(--color-danger-600);
 	}
 
 	.progress-container {

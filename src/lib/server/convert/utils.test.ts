@@ -135,18 +135,14 @@ describe('Conversion Utilities', () => {
 		});
 
 		it('silently succeeds if file does not exist', async () => {
-			const error = new Error('ENOENT: no such file or directory');
+			const error = Object.assign(new Error('ENOENT: no such file or directory'), {
+				code: 'ENOENT'
+			});
 			vi.mocked(unlink).mockRejectedValue(error);
 
 			await expect(safeDelete('/missing/file.tmp')).resolves.toBeUndefined();
 			expect(unlink).toHaveBeenCalledWith('/missing/file.tmp');
-			expect(loggers.conversion.warn).toHaveBeenCalledWith(
-				expect.objectContaining({
-					path: '/missing/file.tmp',
-					error
-				}),
-				'Failed to delete file'
-			);
+			expect(loggers.conversion.warn).not.toHaveBeenCalled();
 		});
 
 		it('does not throw on permission errors', async () => {

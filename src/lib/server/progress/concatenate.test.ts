@@ -247,3 +247,57 @@ describe('ConcatenatedProgress', () => {
 		expect(currentProgress).toBeGreaterThan(0);
 	});
 });
+
+describe('ConcatenatedProgress failures and cleanup', () => {
+	const failing = () =>
+		new SimpleProgress(async () => {
+			throw new Error('step failed');
+		});
+
+	it('stops at a failed progress and fails with its message', async () => {
+		const later = vi.fn(() => new SimpleProgress(async () => {}));
+		const progress = new ConcatenatedProgress([failing, later]);
+
+		await progress.done();
+
+		expect(progress.hasFailed()).toBe(true);
+		expect(progress.getLastMessage()).toBe('step failed');
+		expect(later).not.toHaveBeenCalled();
+	});
+
+	it('fails when a progress cannot be created', async () => {
+		const progress = new ConcatenatedProgress([
+			() => {
+				throw new Error('cannot start');
+			}
+		]);
+
+		await progress.done();
+
+		expect(progress.hasFailed()).toBe(true);
+		expect(progress.getLastMessage()).toBe('cannot start');
+	});
+
+	it('runs the cleanup once, after success or failure', async () => {
+		const cleanupOnSuccess = vi.fn();
+		await new ConcatenatedProgress(
+			[() => new SimpleProgress(async () => {})],
+			cleanupOnSuccess
+		).done();
+		expect(cleanupOnSuccess).toHaveBeenCalledTimes(1);
+
+		const cleanupOnFailure = vi.fn();
+		await new ConcatenatedProgress([failing], cleanupOnFailure).done();
+		expect(cleanupOnFailure).toHaveBeenCalledTimes(1);
+	});
+
+	it('finishes even if the cleanup throws', async () => {
+		const progress = new ConcatenatedProgress([() => new SimpleProgress(async () => {})], () => {
+			throw new Error('cleanup failed');
+		});
+
+		await progress.done();
+
+		expect(progress.hasFailed()).toBe(false);
+	});
+});

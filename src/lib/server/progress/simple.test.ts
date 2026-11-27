@@ -296,3 +296,32 @@ describe('SimpleProgress', () => {
 		expect(true).toBe(true);
 	});
 });
+
+describe('SimpleProgress failures', () => {
+	it('fails with the error message and skips the remaining entries', async () => {
+		const later = vi.fn();
+		const progress = new SimpleProgress([
+			async () => {
+				throw new Error('validation failed');
+			},
+			later
+		]);
+
+		await progress.done();
+
+		expect(progress.hasFailed()).toBe(true);
+		expect(progress.getLastMessage()).toBe('validation failed');
+		expect(later).not.toHaveBeenCalled();
+	});
+
+	it('does not fail on error messages alone', async () => {
+		const progress = new SimpleProgress(async () => {
+			progress.setMessage('a line on stderr', true);
+		});
+
+		await progress.done();
+
+		expect(progress.hasError()).toBe(true);
+		expect(progress.hasFailed()).toBe(false);
+	});
+});

@@ -4,10 +4,18 @@ type ProgressCb = (progress: number) => void;
 type MessageCb = (message: string, isError: boolean) => void;
 type CompleteCb = () => void;
 
+/**
+ * Returns the message of a thrown value, without the error's class name.
+ */
+export function errorMessage(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
+
 export abstract class Progress {
 	protected progress: number = 0;
 	protected message: string = '';
 	protected isError: boolean = false;
+	protected failed: boolean = false;
 	protected onProgressCb: null | ProgressCb = null;
 	protected onMessageCb: null | MessageCb = null;
 	protected onCompleteCbs: CompleteCb[] = [];
@@ -33,6 +41,22 @@ export abstract class Progress {
 
 	hasError(): boolean {
 		return this.isError;
+	}
+
+	/**
+	 * Ends this progress as failed, with the error as its last message.
+	 *
+	 * A failure is not the same as an error message: tools such as tippecanoe report normal
+	 * progress on stderr, which marks messages as errors without anything having failed.
+	 */
+	fail(error: unknown) {
+		this.failed = true;
+		this.setMessage(errorMessage(error), true);
+		this.setComplete();
+	}
+
+	hasFailed(): boolean {
+		return this.failed;
 	}
 
 	getLastMessage(): string {

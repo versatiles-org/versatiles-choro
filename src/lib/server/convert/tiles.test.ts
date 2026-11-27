@@ -6,6 +6,7 @@ import { SimpleProgress } from '../progress/simple';
 // Mock fs/promises
 vi.mock('fs/promises', () => ({
 	mkdtemp: vi.fn(),
+	rmdir: vi.fn(() => Promise.resolve()),
 	writeFile: vi.fn()
 }));
 
@@ -126,6 +127,22 @@ describe('convertTiles', () => {
 
 		await progress.done();
 
+		expect(safeDelete).toHaveBeenCalledWith('/tmp/versatiles-abc123/tiles.vpl');
+	});
+
+	it('cleans up the temporary VPL file when the conversion fails', async () => {
+		vi.mocked(runVersaTilesConvert).mockResolvedValue(
+			new SimpleProgress(async () => {
+				throw new Error('conversion failed');
+			})
+		);
+		const vpl = { from_container: { filename: 'input.versatiles' } };
+
+		const progress = convertTiles(vpl, 'output.versatiles');
+		await progress.done();
+
+		expect(progress.hasFailed()).toBe(true);
+		expect(progress.getLastMessage()).toBe('conversion failed');
 		expect(safeDelete).toHaveBeenCalledWith('/tmp/versatiles-abc123/tiles.vpl');
 	});
 

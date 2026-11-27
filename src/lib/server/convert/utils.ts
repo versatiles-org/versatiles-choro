@@ -24,10 +24,11 @@ export function validateOutputExtension(path: string, extension: string): void {
 }
 
 /**
- * Safely deletes a file, ignoring errors
+ * Safely deletes a file, ignoring errors. A file that doesn't exist counts as deleted.
  */
 export async function safeDelete(path: string): Promise<void> {
 	await unlink(path).catch((error) => {
+		if (error?.code === 'ENOENT') return;
 		loggers.conversion.warn({ path, error }, 'Failed to delete file');
 	});
 }
