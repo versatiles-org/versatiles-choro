@@ -10,6 +10,25 @@ import type {
 import { resolveDataPath } from '#lib/server/filesystem/filesystem.js';
 import * as v from 'valibot';
 
+/**
+ * Writes a value as a double-quoted VPL string, escaping `\`, `"`, line breaks and tabs.
+ */
+export function vplString(value: string | number | boolean): string {
+	const escaped = String(value)
+		.replaceAll('\\', '\\\\')
+		.replaceAll('"', '\\"')
+		.replaceAll('\n', '\\n')
+		.replaceAll('\t', '\\t');
+	return `"${escaped}"`;
+}
+
+/**
+ * The form sends a tab separator as the two characters `\t`.
+ */
+function separatorChar(separator: string): string {
+	return separator === '\\t' ? '\t' : separator;
+}
+
 export function buildVPL(vpl: v.InferOutput<typeof VPLParam>): string {
 	const commands: (string | null)[] = [];
 
@@ -29,7 +48,7 @@ export function buildVPL(vpl: v.InferOutput<typeof VPLParam>): string {
 }
 
 export function buildVPLFrom(p: v.InferOutput<typeof VPLParamFromContainer>): string {
-	return `from_container filename="${resolveDataPath(p.filename)}"`;
+	return `from_container filename=${vplString(resolveDataPath(p.filename))}`;
 }
 
 export function buildVPLUpdateProperties(
@@ -37,14 +56,14 @@ export function buildVPLUpdateProperties(
 ): string | null {
 	const parts = [
 		'vector_update_properties',
-		`data_source_path="${resolveDataPath(p.data_source_path)}"`,
-		`layer_name="${p.layer_name}"`,
-		`id_field_tiles="${p.id_field_tiles}"`,
-		`id_field_data="${p.id_field_data}"`,
-		p.remove_non_matching ? `remove_non_matching="${p.remove_non_matching}"` : null,
+		`data_source_path=${vplString(resolveDataPath(p.data_source_path))}`,
+		`layer_name=${vplString(p.layer_name)}`,
+		`id_field_tiles=${vplString(p.id_field_tiles)}`,
+		`id_field_data=${vplString(p.id_field_data)}`,
+		p.remove_non_matching ? `remove_non_matching=${vplString(p.remove_non_matching)}` : null,
 		'include_id="true"',
-		p.field_separator ? `field_separator="${p.field_separator}"` : null,
-		p.decimal_separator ? `decimal_separator="${p.decimal_separator}"` : null
+		p.field_separator ? `field_separator=${vplString(separatorChar(p.field_separator))}` : null,
+		p.decimal_separator ? `decimal_separator=${vplString(p.decimal_separator)}` : null
 	].filter(Boolean);
 	return parts.join(' ');
 }
@@ -52,8 +71,8 @@ export function buildVPLUpdateProperties(
 export function buildVPLFilterLayers(p: v.InferOutput<typeof VPLParamFilterLayers>): string | null {
 	const parts = [
 		'vector_filter_layers',
-		`filter=[${p.layer_names.map((name) => `"${name.trim()}"`).join(',')}]`,
-		p.invert ? `invert="${p.invert}"` : null
+		`filter=[${p.layer_names.map((name) => vplString(name.trim())).join(',')}]`,
+		p.invert ? `invert=${vplString(p.invert)}` : null
 	].filter(Boolean);
 	return parts.join(' ');
 }
@@ -63,9 +82,8 @@ export function buildVPLFilterProperties(
 ): string | null {
 	const parts = [
 		'vector_filter_properties',
-		// Double-quoted VPL values treat `\` as an escape, so a regex's backslashes are doubled
-		`regex="${p.regex.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`,
-		p.invert ? `invert="${p.invert}"` : null
+		`regex=${vplString(p.regex)}`,
+		p.invert ? `invert=${vplString(p.invert)}` : null
 	].filter(Boolean);
 	return parts.join(' ');
 }
@@ -80,9 +98,9 @@ export function buildVPLFilter(p: v.InferOutput<typeof VPLParamFilter>): string 
 
 export function buildVPLMetaUpdate(p: v.InferOutput<typeof VPLParamMetaUpdate>): string | null {
 	const parts = [];
-	if (p.attribution !== undefined) parts.push(`attribution="${p.attribution}"`);
-	if (p.name !== undefined) parts.push(`name="${p.name}"`);
-	if (p.description !== undefined) parts.push(`description="${p.description}"`);
+	if (p.attribution !== undefined) parts.push(`attribution=${vplString(p.attribution)}`);
+	if (p.name !== undefined) parts.push(`name=${vplString(p.name)}`);
+	if (p.description !== undefined) parts.push(`description=${vplString(p.description)}`);
 	if (parts.length === 0) return null;
 	return ['meta_update', ...parts].join(' ');
 }

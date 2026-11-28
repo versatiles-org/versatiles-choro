@@ -5,7 +5,8 @@ import {
 	buildVPLFilterLayers,
 	buildVPLFilterProperties,
 	buildVPLMetaUpdate,
-	buildVPLUpdateProperties
+	buildVPLUpdateProperties,
+	vplString
 } from './vpl';
 import * as v from 'valibot';
 import type { VPLParam } from '#lib/api/schemas/index.js';
@@ -162,5 +163,34 @@ describe('buildVPL', () => {
 			'   | meta_update attribution="Attr" name="Name" description="Desc"'
 		].join('\n');
 		expect(buildVPL(params)).toBe(expected);
+	});
+});
+
+describe('vplString', () => {
+	it('quotes a value and escapes backslashes, quotes, line breaks and tabs', () => {
+		expect(vplString('plain')).toBe('"plain"');
+		expect(vplString('say "hi"')).toBe('"say \\"hi\\""');
+		expect(vplString('a\\b')).toBe('"a\\\\b"');
+		expect(vplString('two\nlines\tand tab')).toBe('"two\\nlines\\tand tab"');
+		expect(vplString(true)).toBe('"true"');
+	});
+});
+
+describe('escaping in the builders', () => {
+	it('escapes quotes in meta_update values', () => {
+		expect(buildVPLMetaUpdate({ name: 'The "best" map' })).toBe(
+			'meta_update name="The \\"best\\" map"'
+		);
+	});
+
+	it("writes the form's \\t separator as a tab escape", () => {
+		const res = buildVPLUpdateProperties({
+			data_source_path: 'data.tsv',
+			layer_name: 'layer',
+			id_field_tiles: 'id',
+			id_field_data: 'id',
+			field_separator: '\\t'
+		});
+		expect(res).toContain('field_separator="\\t"');
 	});
 });
