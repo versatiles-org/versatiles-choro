@@ -284,7 +284,7 @@ src/
 │   ├── api/                      # API layer
 │   │   ├── schemas/              # Valibot schemas for type-safe validation
 │   │   │   ├── basics.ts         # Core types (UUID, Path, ProgressStatus)
-│   │   │   ├── vpl.ts            # VPL (VersaTiles Processing Language) params
+│   │   │   ├── vpl.ts            # VPL (VersaTiles Pipeline Language) params
 │   │   │   ├── requests.ts       # API request/response schemas
 │   │   │   └── routes.ts         # Type-safe route definitions
 │   │   ├── filesystem.svelte.ts  # Client-side filesystem abstraction
