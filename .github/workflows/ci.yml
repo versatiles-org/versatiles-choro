@@ -87,13 +87,17 @@ jobs:
 
   e2e:
     name: E2E (${{ matrix.browser }})
-    # macOS has native GPU/WebGL support, required for MapLibre GL
-    runs-on: macos-latest
+    runs-on: ${{ matrix.os }}
     needs: test
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        # MapLibre GL needs WebGL2. Chromium can render it in software on Linux, so it doesn't need one
+        # of the scarce macOS runners. Firefox has no WebGL there, and WebKit is closest to Safari on macOS.
+        include:
+          - { browser: chromium, os: ubuntu-latest }
+          - { browser: firefox, os: macos-latest }
+          - { browser: webkit, os: macos-latest }
 
     steps:
       - name: Checkout code
@@ -111,7 +115,14 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps ${{ matrix.browser }}
 
-      - name: Install tippecanoe
+      - name: Install tippecanoe (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tippecanoe
+
+      - name: Install tippecanoe (macOS)
+        if: runner.os == 'macOS'
         run: brew install tippecanoe
 
       - name: Build application
